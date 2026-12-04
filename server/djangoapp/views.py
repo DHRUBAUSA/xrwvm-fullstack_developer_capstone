@@ -1,6 +1,8 @@
 
 # Required imports
 
+from .restapis import get_request, analyze_review_sentiments, post_review
+
 from django.shortcuts import render
 from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
 from django.contrib.auth.models import User
@@ -122,3 +124,61 @@ def get_cars(request):
     return JsonResponse({
         "CarModels": cars
     })
+
+# Get all dealerships or dealerships by state
+def get_dealerships(request, state="All"):
+
+    if state == "All":
+        endpoint = "/fetchDealers"
+    else:
+        endpoint = "/fetchDealers/" + state
+
+    dealerships = get_request(endpoint)
+
+    return JsonResponse({
+        "dealerships": dealerships
+    })
+
+
+# Get dealership details by ID
+def get_dealer_details(request, dealer_id):
+
+    endpoint = "/fetchDealer/" + str(dealer_id)
+
+    dealership = get_request(endpoint)
+
+    return JsonResponse(dealership, safe=False)
+
+# Get reviews for a dealership and analyze their sentiments
+def get_dealer_reviews(request, dealer_id):
+
+    endpoint = "/fetchReviews/dealer/" + str(dealer_id)
+
+    reviews = get_request(endpoint)
+
+    for review in reviews:
+        review["sentiment"] = analyze_review_sentiments(
+            review["review"]
+        )
+
+    return JsonResponse({
+        "reviews": reviews
+    })
+
+# Add a review for a dealership
+def add_review(request):
+    if request.user.is_anonymous == False:
+        data = json.loads(request.body)
+        try:
+            response = post_review(data)
+            return JsonResponse({"status": 200})
+        except:
+            return JsonResponse({
+                "status": 401,
+                "message": "Error in posting review"
+            })
+    else:
+        return JsonResponse({
+            "status": 403,
+            "message": "Unauthorized"
+        })
