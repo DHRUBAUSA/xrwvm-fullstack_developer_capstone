@@ -25,7 +25,7 @@ try {
   Dealerships.deleteMany({}).then(()=>{
     Dealerships.insertMany(dealerships_data['dealerships']);
   });
-  
+
 } catch (error) {
   res.status(500).json({ error: 'Error fetching documents' });
 }
@@ -65,7 +65,7 @@ app.get('/fetchDealers', async (req, res) => {
       res.status(500).json({ error: 'Error fetching documents' });
     }
   });
-  
+
   // Express route to fetch Dealers by a particular state
   app.get('/fetchDealers/:state', async (req, res) => {
     try {
@@ -75,7 +75,7 @@ app.get('/fetchDealers', async (req, res) => {
       res.status(500).json({ error: 'Error fetching documents' });
     }
   });
-  
+
   // Express route to fetch dealer by a particular id
   app.get('/fetchDealer/:id', async (req, res) => {
     try {
@@ -87,31 +87,36 @@ app.get('/fetchDealers', async (req, res) => {
   });
 
 //Express route to insert review
+// Express route to insert review
 app.post('/insert_review', express.raw({ type: '*/*' }), async (req, res) => {
-  data = JSON.parse(req.body);
-  const documents = await Reviews.find().sort( { id: -1 } )
-  let new_id = documents[0]['id']+1
+    try {
+      const data = JSON.parse(req.body.toString());
 
-  const review = new Reviews({
-		"id": new_id,
-		"name": data['name'],
-		"dealership": data['dealership'],
-		"review": data['review'],
-		"purchase": data['purchase'],
-		"purchase_date": data['purchase_date'],
-		"car_make": data['car_make'],
-		"car_model": data['car_model'],
-		"car_year": data['car_year'],
-	});
+      const documents = await Reviews.find().sort({ id: -1 });
 
-  try {
-    const savedReview = await review.save();
-    res.json(savedReview);
-  } catch (error) {
-		console.log(error);
-    res.status(500).json({ error: 'Error inserting review' });
-  }
-});
+      // Generate the first ID if no reviews exist
+      const new_id = documents.length > 0 ? documents[0].id + 1 : 1;
+
+      const review = new Reviews({
+        id: new_id,
+        name: data['name'],
+        dealership: data['dealership'],
+        review: data['review'],
+        purchase: data['purchase'],
+        purchase_date: data['purchase_date'],
+        car_make: data['car_make'],
+        car_model: data['car_model'],
+        car_year: data['car_year'],
+      });
+
+      const savedReview = await review.save();
+      res.json(savedReview);
+
+    } catch (error) {
+      console.log(error);
+      res.status(500).json({ error: 'Error inserting review' });
+    }
+  });
 
 // Start the Express server
 app.listen(port, () => {

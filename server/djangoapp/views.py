@@ -150,35 +150,59 @@ def get_dealer_details(request, dealer_id):
     return JsonResponse(dealership, safe=False)
 
 # Get reviews for a dealership and analyze their sentiments
+
 def get_dealer_reviews(request, dealer_id):
-
-    endpoint = "/fetchReviews/dealer/" + str(dealer_id)
-
-    reviews = get_request(endpoint)
+    reviews = get_request(
+        f"/fetchReviews/dealer/{dealer_id}"
+    )
 
     for review in reviews:
-        review["sentiment"] = analyze_review_sentiments(
-            review["review"]
-        )
+        try:
+            sentiment = analyze_review_sentiments(
+                review.get("review", "")
+            )
+            review["sentiment"] = sentiment.get(
+                "sentiment", "neutral"
+            )
+        except Exception as e:
+            print("Sentiment analysis unavailable:", str(e))
+            review["sentiment"] = "neutral"
 
-    return JsonResponse({
-        "reviews": reviews
-    })
+    return JsonResponse({"reviews": reviews})
+
 
 # Add a review for a dealership
 def add_review(request):
-    if request.user.is_anonymous == False:
-        data = json.loads(request.body)
-        try:
-            response = post_review(data)
-            return JsonResponse({"status": 200})
-        except:
-            return JsonResponse({
-                "status": 401,
-                "message": "Error in posting review"
-            })
-    else:
+    if request.user.is_anonymous:
         return JsonResponse({
             "status": 403,
             "message": "Unauthorized"
+        })
+
+    try:
+        data = json.loads(request.body)
+        print("REVIEW DEBUG - Authenticated:", request.user.is_authenticated)
+        print("REVIEW DEBUG - Username:", request.user.username)
+        print("REVIEW DEBUG - Received data:", data)
+
+        # Get the reviewer's name from the authenticated Django session
+        data["name"] = data.get("name") or request.user.username
+
+        # Submit review to Express/MongoDB API
+        response = post_review(data)
+
+        # Check whether MongoDB returned an error
+        if isinstance(response, dict) and response.get("error"):
+            return JsonResponse({
+                "status": 500,
+                "message": response["error"]
+            })
+
+        return JsonResponse({"status": 200})
+
+    except Exception as e:
+        print("Review submission error:", str(e))
+        return JsonResponse({
+            "status": 500,
+            "message": "Error in posting review"
         })

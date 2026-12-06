@@ -22,11 +22,11 @@ const PostReview = () => {
   let carmodels_url = root_url+`djangoapp/get_cars`;
 
   const postreview = async ()=>{
-    let name = sessionStorage.getItem("firstname")+" "+sessionStorage.getItem("lastname");
-    //If the first and second name are stores as null, use the username
-    if(name.includes("null")) {
-      name = sessionStorage.getItem("username");
-    }
+    let name = sessionStorage.getItem("username");
+    if (!name) {
+        alert("Please login before posting a review.");
+    return;
+}
     if(!model || review === "" || date === "" || year === "" || model === "") {
       alert("All details are mandatory")
       return;
