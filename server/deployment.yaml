@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dealership
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      run: dealership
+  template:
+    metadata:
+      labels:
+        run: dealership
+    spec:
+      containers:
+      - name: dealership
+        image: us.icr.io/sn-labs-u25191020001/dealership:latest
+        ports:
+        - containerPort: 8000
+        env:
+        - name: backend_url
+          value: "http://dealership-api:3030"

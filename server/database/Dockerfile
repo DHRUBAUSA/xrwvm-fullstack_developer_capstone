@@ -1,16 +1,19 @@
-FROM node:18.12.1-bullseye-slim
+FROM node:20-alpine
 
-RUN npm install -g npm@9.1.3
+WORKDIR /app
 
-ADD package.json .
-ADD app.js .
-ADD review.js .
-ADD dealership.js .
-ADD data/dealerships.json .
-ADD data/reviews.json .
-COPY . .
-RUN npm install
+COPY package.json ./
+COPY node_modules/ ./node_modules/
+
+COPY app.js .
+COPY review.js .
+COPY dealership.js .
+COPY inventory.js .
+COPY data/ ./data/
+
+RUN ln -s data/reviews.json reviews.json \
+    && ln -s data/dealerships.json dealerships.json
 
 EXPOSE 3030
 
-CMD [ "node", "app.js" ]
+CMD ["node", "app.js"]
