@@ -1,37 +1,31 @@
 
 # Required imports
 
-from .restapis import get_request, analyze_review_sentiments, post_review
-
-from django.shortcuts import render
-from django.http import HttpResponseRedirect, HttpResponse, JsonResponse
-from django.contrib.auth.models import User
-from django.shortcuts import get_object_or_404, redirect
-from django.contrib.auth import logout, login, authenticate
-from django.contrib import messages
-from datetime import datetime
-
-import logging
 import json
+import logging
 
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
+from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
 from .models import CarMake, CarModel
 from .populate import initiate
+from .restapis import (
+    get_request,
+    analyze_review_sentiments,
+    post_review
+)
 
 
 # Get an instance of a logger
 logger = logging.getLogger(__name__)
 
 
-# Create your views here.
-
-
 # Create a login view to handle sign in request
 @csrf_exempt
 def login_user(request):
-
-    # Get username and password from request.POST dictionary
+    # Get username and password from request body
     data = json.loads(request.body)
 
     username = data['userName']
@@ -40,10 +34,7 @@ def login_user(request):
     # Authenticate the provided credentials
     user = authenticate(username=username, password=password)
 
-    data = {"userName": username}
-
     if user is not None:
-
         # Login the authenticated user
         login(request, user)
 
@@ -51,13 +42,16 @@ def login_user(request):
             "userName": username,
             "status": "Authenticated"
         }
+    else:
+        data = {
+            "userName": username
+        }
 
     return JsonResponse(data)
 
 
 # Create a logout view to handle sign out request
 def logout_request(request):
-
     logout(request)
 
     data = {"userName": ""}
@@ -68,9 +62,7 @@ def logout_request(request):
 # Create a registration view to handle sign up request
 @csrf_exempt
 def registration(request):
-
     if request.method == "POST":
-
         data = json.loads(request.body)
 
         username = data['userName']
@@ -80,7 +72,6 @@ def registration(request):
         email = data['email']
 
         if User.objects.filter(username=username).exists():
-
             return JsonResponse({"error": "Already Registered"})
 
         user = User.objects.create_user(
@@ -98,10 +89,13 @@ def registration(request):
             "status": True
         })
 
+    return JsonResponse({
+        "error": "POST method required"
+    }, status=405)
+
 
 # Create a view to get all car makes and car models
 def get_cars(request):
-
     # Check whether car makes are available
     count = CarMake.objects.count()
 
@@ -115,7 +109,6 @@ def get_cars(request):
     cars = []
 
     for car_model in car_models:
-
         cars.append({
             "CarModel": car_model.name,
             "CarMake": car_model.car_make.name
@@ -125,9 +118,9 @@ def get_cars(request):
         "CarModels": cars
     })
 
+
 # Get all dealerships or dealerships by state
 def get_dealerships(request, state="All"):
-
     if state == "All":
         endpoint = "/fetchDealers"
     else:
@@ -142,15 +135,14 @@ def get_dealerships(request, state="All"):
 
 # Get dealership details by ID
 def get_dealer_details(request, dealer_id):
-
     endpoint = "/fetchDealer/" + str(dealer_id)
 
     dealership = get_request(endpoint)
 
     return JsonResponse(dealership, safe=False)
 
-# Get reviews for a dealership and analyze their sentiments
 
+# Get reviews for a dealership and analyze their sentiments
 def get_dealer_reviews(request, dealer_id):
     reviews = get_request(
         f"/fetchReviews/dealer/{dealer_id}"
@@ -181,7 +173,11 @@ def add_review(request):
 
     try:
         data = json.loads(request.body)
-        print("REVIEW DEBUG - Authenticated:", request.user.is_authenticated)
+
+        print(
+            "REVIEW DEBUG - Authenticated:",
+            request.user.is_authenticated
+        )
         print("REVIEW DEBUG - Username:", request.user.username)
         print("REVIEW DEBUG - Received data:", data)
 
@@ -206,3 +202,5 @@ def add_review(request):
             "status": 500,
             "message": "Error in posting review"
         })
+
+# Required imports
